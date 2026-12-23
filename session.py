@@ -9,7 +9,7 @@ SessionLocal = sessionmaker( #herramiento de SQLAlchemy para crear las sesiones
 
 
 def get_db ():
-    db = SessionLocal() #get_db es la creacion de la sesion donde se crea cada sesion
+    db = SessionLocal() #get_db es la creacion de la sesion 
 
     try:
         yield db #entrega la sesion, solo se activa cuando es necesaria.
