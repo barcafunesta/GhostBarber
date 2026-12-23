@@ -1,9 +1,12 @@
+#librerias externas
 from fastapi import FastAPI, Depends, HTTPException #Depends funcion que proporciona inyeccion de dependecias, En lugar de que cada endpoint tenga que crear su propia sesión de base de datos, le pedimos a FastAPI que se encargue de proporcionársela.
 from pydantic import BaseModel
 from sqlalchemy.orm import session
-
+#librerias del proyecto propio
 from session import get_db #definen como crear, entrgar y cerrar la sesion y depends le indica a la FASTApi que debe obtener y proporcionar dependencias
 from models.cliente import Cliente as ClienteDB
+from schemas.cliente import ClienteActualizar,Cliente 
+
 
 from models import Cliente, Usuario
 from models.base import Base
@@ -73,3 +76,52 @@ def obtener_cliente(
         )
 
     return cliente
+
+
+@app.put("/clientes/{id_cliente}")
+def actualizar_cliente(
+    id_cliente: int,
+    cliente: ClienteActualizar,
+    db: session = Depends(get_db)
+):
+    cliente_db = db.query(ClienteDB).filter(
+        ClienteDB.id_cliente == id_cliente
+    ).first()
+
+    if cliente_db is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Cliente no encontrado"
+        )
+
+    cliente_db.nombre = cliente.nombre
+    cliente_db.apellido = cliente.apellido
+    cliente_db.telefono = cliente.telefono
+
+    db.commit()
+    db.refresh(cliente_db)
+
+    return(cliente_db)
+
+
+@app.delete("/clientes/{id_cliente}")
+def eliminar_cliente(
+        id_cliente:int,
+        db: session = Depends(get_db)
+):
+    cliente_db = db.query(ClienteDB).filter( #cliente_db es la variable que tenemos dentro de la funcion que estamos creando
+        ClienteDB.id_cliente == id_cliente #clienteDB es la representacion de la tabla cliente desde SQLAlchemy que se importa desde models
+    ).first()
+
+    if cliente_db is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Cliente no encontrado"
+        )
+
+    db.delete(cliente_db)
+    db.commit()
+
+    return{
+        "mensaje":"Cliente eliminado correctamente"
+    }
